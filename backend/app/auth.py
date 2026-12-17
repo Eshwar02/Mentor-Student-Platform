@@ -19,7 +19,8 @@ def check_password(password: str, hashed: str) -> bool:
         return algorithm=="pbkdf2_sha256" and compare_digest(actual,expected)
     except Exception: return False
 def make_token(user: User) -> str:
-    return jwt.encode({"sub":str(user.id),"role":user.role.value,"exp":datetime.now(timezone.utc)+timedelta(minutes=settings.access_token_minutes)},settings.jwt_secret,algorithm=settings.jwt_algorithm)
+    role = user.role.value if hasattr(user.role, "value") else str(user.role)
+    return jwt.encode({"sub":str(user.id),"role":role,"exp":datetime.now(timezone.utc)+timedelta(minutes=settings.access_token_minutes)},settings.jwt_secret,algorithm=settings.jwt_algorithm)
 def current_user(token: str=Depends(oauth), db: Session=Depends(get_db)) -> User:
     try: payload=jwt.decode(token,settings.jwt_secret,algorithms=[settings.jwt_algorithm]); uid=int(payload["sub"])
     except (JWTError,KeyError,ValueError): raise HTTPException(401,"Invalid or expired token")

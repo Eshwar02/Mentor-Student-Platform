@@ -1,6 +1,6 @@
 ﻿# Mentor–Student Coding Platform
 
-A collaborative mentoring app with a Next.js/TypeScript frontend and FastAPI backend. Core features include role-based accounts, scheduled sessions, room-code invitations, Monaco live editing in JavaScript/Python, cursor updates, persistent session chat, WebRTC calls, camera/microphone controls, and screen sharing.
+A collaborative mentoring app with a Next.js/TypeScript frontend and FastAPI backend. Core features include role-based accounts, mentor discovery, availability booking, scheduled sessions, room-code invitations, Monaco live editing in JavaScript/Python, code execution, cursor updates, persistent session chat, WebRTC calls, camera/microphone controls, screen sharing, session goals/notes/resources/action items, whiteboard, reviews, direct messaging, and session export.
 
 ## Run locally
 
@@ -28,10 +28,13 @@ Open http://localhost:3000. API docs are at http://localhost:8000/docs. SQLite i
 
 ## Routes
 
-- Auth: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/me`
-- Sessions: `POST /api/sessions/create`, `POST /api/sessions/join`, `POST /api/sessions/end`, `GET /api/sessions`, `GET /api/sessions/{id}`
-- Messages: `GET /api/sessions/{id}/messages`
-- Realtime: `WS /ws/session/{id}?token=...` (chat, code, cursor, language, SDP/ICE)
+- Auth/Profile: `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/me`, `GET /api/me/profile`
+- Discovery: `GET /api/mentors`, `GET /api/mentors/{id}`, `GET /api/mentors/{id}/availability`, `GET /api/mentors/{id}/reviews`, `GET /api/mentors/{id}/packages`
+- Availability/Packages: `POST/DELETE /api/me/availability/{id}`, `POST /api/me/packages`, `DELETE /api/me/packages/{id}`
+- Sessions: `POST /api/sessions/create`, `POST /api/sessions/join`, `POST /api/sessions/end`, `POST /api/sessions/{id}/cancel`, `PATCH /api/sessions/{id}`, `GET /api/sessions`, `GET /api/sessions/{id}`, `GET /api/sessions/{id}/export`
+- Session workspace: messages, notes, goals, action-items, resources, snapshots, whiteboard, run, reviews
+- Direct messages: `GET /api/conversations`, `GET /api/messages?partner_id=`, `POST /api/messages`
+- Realtime: `WS /ws/session/{id}?token=...` (chat, code, cursor, language, whiteboard, SDP/ICE, snapshot)
 
 ## Checks
 

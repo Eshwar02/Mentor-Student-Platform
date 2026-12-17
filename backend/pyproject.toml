@@ -1,4 +1,4 @@
-﻿[project]
+[project]
 name = "mentor-student-platform-api"
 version = "0.1.0"
 description = "FastAPI API for live mentor-student sessions"

@@ -19,4 +19,4 @@ databases:
   - name: mentor-platform-db
     databaseName: mentor_platform
     user: mentor_platform
-    plan: basic-256mb
+    plan: free

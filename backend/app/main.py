@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from jose import JWTError, jwt
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, text
 from sqlalchemy.orm import Session
 
 from .auth import check_password, current_user, hash_password, make_token
@@ -42,7 +42,7 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Mentor Student Platform API",
-    version="2.0.0",
+    version="2.0.1",
     description="1-on-1 mentoring with live code, WebRTC, chat, discovery, goals and reviews.",
     openapi_url="/api/openapi.json",
 )
@@ -358,8 +358,13 @@ hub = Hub()
 
 
 @app.get("/api/health")
-def health():
-    return {"status": "ok", "version": "2.0.0"}
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        database = "ok"
+    except Exception:
+        database = "unavailable"
+    return {"status": "ok", "version": "2.0.1", "database": database}
 
 
 @app.post("/api/auth/register", status_code=201)

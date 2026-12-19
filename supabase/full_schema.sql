@@ -1,26 +1,18 @@
 -- Mentor-Student Coding Platform: full Supabase/PostgreSQL schema
 -- Safe to run on a fresh Supabase project. Uses additive checks where practical.
 
+-- Column types match the SQLAlchemy models in backend/app/models.py:
+-- enum-like columns are varchar(20) (mapped as String), auth_user_id is
+-- varchar(64), and whiteboard payload is text holding a JSON string.
+
 create extension if not exists pgcrypto;
-
-do $$ begin
-  create type user_role as enum ('mentor', 'student');
-exception when duplicate_object then null; end $$;
-
-do $$ begin
-  create type session_status as enum ('waiting', 'active', 'ended', 'cancelled');
-exception when duplicate_object then null; end $$;
-
-do $$ begin
-  create type goal_status as enum ('open', 'done');
-exception when duplicate_object then null; end $$;
 
 create table if not exists public.users (
   id bigserial primary key,
   email varchar(320) not null unique,
   password_hash varchar(255) not null,
-  role user_role not null,
-  auth_user_id uuid unique, -- optional link to auth.users(id) when using Supabase Auth
+  role varchar(20) not null,
+  auth_user_id varchar(64) unique, -- optional link to auth.users(id) when using Supabase Auth
   full_name varchar(120),
   headline varchar(200),
   bio text,
@@ -49,7 +41,7 @@ create table if not exists public.sessions (
   slot_id bigint references public.availability_slots(id),
   title varchar(200) not null default '1-on-1 mentoring session',
   agenda text,
-  status session_status not null default 'waiting',
+  status varchar(20) not null default 'waiting',
   start_time timestamptz,
   scheduled_at timestamptz,
   ended_at timestamptz,
@@ -108,7 +100,7 @@ create table if not exists public.goals (
   owner_id bigint not null references public.users(id),
   title varchar(200) not null,
   description text,
-  status goal_status not null default 'open',
+  status varchar(20) not null default 'open',
   due_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -147,7 +139,7 @@ create table if not exists public.whiteboard_events (
   session_id bigint not null references public.sessions(id) on delete cascade,
   author_id bigint not null references public.users(id),
   event_type varchar(20) not null default 'stroke', -- stroke | clear
-  payload jsonb not null default '{}'::jsonb,
+  payload text not null default '{}',
   created_at timestamptz not null default now()
 );
 
@@ -214,7 +206,7 @@ returns bigint
 language sql stable security definer
 set search_path = public
 as $$
-  select id from public.users where auth_user_id = auth.uid() limit 1;
+  select id from public.users where auth_user_id = (auth.uid())::text limit 1;
 $$;
 
 -- Enable RLS (safe for both FastAPI-server access via service role and direct Supabase access)
@@ -238,7 +230,7 @@ drop policy if exists users_select_self_or_public_mentors on public.users;
 create policy users_select_self_or_public_mentors on public.users
 for select using (
   auth.uid() is not null and (
-    auth_user_id = auth.uid()
+    auth_user_id = (auth.uid())::text
     or role = 'mentor'
     or id = public.current_app_user_id()
   )
@@ -246,7 +238,7 @@ for select using (
 
 drop policy if exists users_update_self on public.users;
 create policy users_update_self on public.users
-for update using (auth_user_id = auth.uid()) with check (auth_user_id = auth.uid());
+for update using (auth_user_id = (auth.uid())::text) with check (auth_user_id = (auth.uid())::text);
 
 drop policy if exists availability_public_read on public.availability_slots;
 create policy availability_public_read on public.availability_slots

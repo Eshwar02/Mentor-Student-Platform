@@ -26,6 +26,18 @@ npm run dev
 
 Open http://localhost:3000. API docs are at http://localhost:8000/docs. SQLite is the local default. For PostgreSQL, set `DATABASE_URL` and configure `CORS_ORIGINS` and a unique `JWT_SECRET` in the backend environment.
 
+## Database (Supabase Postgres)
+
+- **New Supabase project:** run [`supabase/full_schema.sql`](supabase/full_schema.sql) in the SQL Editor. It creates all 14 tables, indexes, the `updated_at` trigger, helper functions, RLS policies, and realtime publication entries.
+- **Existing/older project:** run [`supabase/upgrade_existing.sql`](supabase/upgrade_existing.sql). It is additive and idempotent and upgrades the original 4-table schema (or a partially upgraded one) to the full model, including missing profile/scheduling columns, enum-to-varchar alignment, and RLS policies.
+- `DATABASE_URL` may be the Supabase connection pooler URL with a raw password (for example containing `@`); `backend/app/database.py` normalizes and URL-encodes the credentials.
+- `backend/tests/test_schema_sql.py` checks that every SQLAlchemy model column is provisioned by both SQL scripts, so schema drift is caught by `pytest`.
+
+## Deployment
+
+- **Frontend (Vercel):** set `NEXT_PUBLIC_API_URL` to the deployed Render API origin (for example `https://mentor-student-platform-api.onrender.com`) in Production, then redeploy.
+- **Backend (Render):** the blueprint in `render.yaml` starts `uvicorn app.main:app` from `backend/` and health-checks `/api/health`. Set `DATABASE_URL` (Supabase Postgres URL), `JWT_SECRET`, and `CORS_ORIGINS` (comma-separated origins including the Vercel production domain and `http://localhost:3000`) in the Render service environment.
+
 ## Routes
 
 - Auth/Profile: `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/me`, `GET /api/me/profile`
